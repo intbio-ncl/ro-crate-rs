@@ -18,7 +18,6 @@ use rocraters::ro_crate::rocrate::RoCrate;
 use rocraters::ro_crate::{constraints, data_entity, metadata_descriptor, read, root, write};
 use serde_json::Value as JsonValue;
 use serde_json::{json, to_string_pretty};
-use std::collections::HashMap;
 use std::io::{self, Write};
 use std::path::PathBuf;
 use tabled::settings::{object::Rows, Style, Width};
@@ -30,6 +29,7 @@ mod crate_io;
 mod rdf;
 
 use crate_io::{fail, load_crate, load_for_update, parse_context_item, save_crate};
+use rocraters::ro_crate::schema::Map;
 
 fn main() {
     let args = args::RoCrateArgs::parse();
@@ -69,7 +69,7 @@ fn main() {
         CrateAction::Modify(modify_command) => match modify_command {
             ModifyCommand::AddIdValue(add_id_value_command) => {
                 let mut rocrate = load_for_update(&add_id_value_command.target_crate);
-                let mut values: HashMap<String, EntityValue> = HashMap::new();
+                let mut values: Map<String, EntityValue> = Map::new();
                 values.insert(
                     add_id_value_command.key,
                     EntityValue::EntityId(Id::Id(add_id_value_command.value)),
@@ -81,7 +81,7 @@ fn main() {
             }
             ModifyCommand::AddIdVecValues(add_id_vec_values_command) => {
                 let mut rocrate = load_for_update(&add_id_vec_values_command.target_crate);
-                let mut values: HashMap<String, EntityValue> = HashMap::new();
+                let mut values: Map<String, EntityValue> = Map::new();
                 let mut id_vec: Vec<String> = Vec::new();
                 for id_value in add_id_vec_values_command.values {
                     id_vec.push(id_value.to_string());
@@ -381,7 +381,7 @@ fn create_rocrate_with_context(context_type: ContextType) -> RoCrate {
             }
             let answer = ContextItem::ReferenceItem(answer.trim().to_string());
 
-            let mut key_value_pairs: HashMap<String, String> = HashMap::new();
+            let mut key_value_pairs: Map<String, String> = Map::new();
             key_value_pairs = loop_input(key_value_pairs);
             let embedded_context_item = ContextItem::EmbeddedContext(key_value_pairs);
             println!("{:?}", embedded_context_item);
@@ -390,7 +390,7 @@ fn create_rocrate_with_context(context_type: ContextType) -> RoCrate {
         }
         ContextType::Extended => {
             println!("Starting Embedded add");
-            let mut key_value_pairs: HashMap<String, String> = HashMap::new();
+            let mut key_value_pairs: Map<String, String> = Map::new();
             key_value_pairs = loop_input(key_value_pairs);
             let embedded_context_item = ContextItem::EmbeddedContext(key_value_pairs);
             println!("{:?}", embedded_context_item);
@@ -400,7 +400,7 @@ fn create_rocrate_with_context(context_type: ContextType) -> RoCrate {
     }
 }
 
-fn loop_input(mut key_value_pairs: HashMap<String, String>) -> HashMap<String, String> {
+fn loop_input(mut key_value_pairs: Map<String, String>) -> Map<String, String> {
     loop {
         println!("Would you like to add a key-value pair? (Y/n)");
         let mut answer = String::new();
@@ -477,8 +477,8 @@ fn add_entity(mut rocrate: RoCrate, input: &AddCommand) -> RoCrate {
 }
 
 /// Adds a dynamic entity to a entity that's in the process of being made
-fn add_dynamic_entity() -> Option<HashMap<String, EntityValue>> {
-    let mut dynamic_entity: HashMap<String, EntityValue> = HashMap::new();
+fn add_dynamic_entity() -> Option<Map<String, EntityValue>> {
+    let mut dynamic_entity: Map<String, EntityValue> = Map::new();
 
     let field_type = prompt_for_types();
 
@@ -616,7 +616,7 @@ fn get_field_values_with_count<T: Serialize>(
     object: &T,
     field_name: &str,
 ) -> Vec<(String, String, isize)> {
-    let mut collected_values = HashMap::new();
+    let mut collected_values = Map::new();
     let json = serde_json::to_value(object).unwrap();
     collect_field_values_recursive(&json, field_name, &mut collected_values);
 
@@ -630,7 +630,7 @@ fn get_field_values_with_count<T: Serialize>(
 fn collect_field_values_recursive(
     json: &JsonValue,
     field_name: &str,
-    collected_values: &mut HashMap<(String, String), isize>,
+    collected_values: &mut Map<(String, String), isize>,
 ) {
     match json {
         JsonValue::Object(obj) => {
@@ -707,7 +707,7 @@ fn search_and_print_struct<T: Serialize>(
     location: bool,
 ) -> Vec<(String, String, isize)> {
     let json = serde_json::to_value(object).unwrap();
-    let mut occurrences = HashMap::new();
+    let mut occurrences = Map::new();
     search_and_print_recursive(&json, search_value, &mut occurrences, location);
 
     // Convert occurrences to a vector of tuples for printing
@@ -720,7 +720,7 @@ fn search_and_print_struct<T: Serialize>(
 fn search_and_print_recursive(
     json: &JsonValue,
     search_value: &str,
-    occurrences: &mut HashMap<(String, String), isize>,
+    occurrences: &mut Map<(String, String), isize>,
     location: bool,
 ) {
     match json {

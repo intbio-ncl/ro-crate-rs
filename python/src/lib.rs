@@ -15,7 +15,7 @@ use ::rocraters::ro_crate::read::{
     load_remote, parse_zip, validate_crate_keys, CrateReadError, ValidationResult,
 };
 use ::rocraters::ro_crate::root::RootDataEntity;
-use ::rocraters::ro_crate::schema::{load_rocrate_schema, RoCrateSchemaVersion};
+use ::rocraters::ro_crate::schema::{load_rocrate_schema, Map, RoCrateSchemaVersion};
 #[cfg(feature = "subcrate-resolution")]
 use ::rocraters::ro_crate::subcrate_resolution::{
     fetch_subcrates_recursive_with_options, fetch_subcrates_with_options,
@@ -33,7 +33,6 @@ use pyo3::{
     types::{PyDict, PyList},
     Py, PyAny,
 };
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// Maps a schema version onto its "major.minor" string
@@ -57,13 +56,24 @@ fn schema_version_from_str(version: &str) -> PyResult<RoCrateSchemaVersion> {
     }
 }
 
+/// Extracts a Python `dict[str, str]` into a `Map<String, String>`.
+fn extract_string_map(dict: &Bound<'_, PyDict>) -> PyResult<Map<String, String>> {
+    let mut map = Map::with_capacity(dict.len());
+    for (key, value) in dict.iter() {
+        map.insert(key.extract::<String>()?, value.extract::<String>()?);
+    }
+    Ok(map)
+}
+
 /// Converts a string (reference) or dict (embedded) into a context item
 fn context_item_from_pyobject(obj: &Bound<'_, PyAny>) -> PyResult<ContextItem> {
     if let Ok(reference) = obj.extract::<String>() {
         return Ok(ContextItem::ReferenceItem(reference));
     }
-    if let Ok(embedded) = obj.extract::<HashMap<String, String>>() {
-        return Ok(ContextItem::EmbeddedContext(embedded));
+    if let Ok(dict) = obj.cast::<PyDict>() {
+        if let Ok(embedded) = extract_string_map(dict) {
+            return Ok(ContextItem::EmbeddedContext(embedded));
+        }
     }
     Err(PyValueError::new_err(
         "Context items must be either strings or dictionaries of strings",
@@ -250,10 +260,14 @@ impl PyRoCrateContext {
     /// # Returns
     /// A `PyRoCrateContext` containing an embedded context.
     #[staticmethod]
-    fn from_embedded(context: Vec<HashMap<String, String>>) -> Self {
-        PyRoCrateContext {
+    fn from_embedded(context: Vec<Bound<'_, PyDict>>) -> PyResult<Self> {
+        let context = context
+            .iter()
+            .map(extract_string_map)
+            .collect::<PyResult<Vec<_>>>()?;
+        Ok(PyRoCrateContext {
             inner: RoCrateContext::EmbeddedContext(context),
-        }
+        })
     }
 }
 
@@ -726,7 +740,7 @@ impl PyRoCrate {
         if self.inner.get_entity(id).is_none() {
             return Ok(false);
         }
-        let mut values = HashMap::new();
+        let mut values = Map::new();
         for (key, value) in properties {
             values.insert(
                 key.extract::<String>()?,
@@ -803,7 +817,7 @@ impl PyRoCrate {
         base: Option<String>,
         allow_relative: bool,
         allow_remote: bool,
-        contexts: Option<HashMap<String, String>>,
+        contexts: Option<Bound<'_, PyDict>>,
     ) -> PyResult<String> {
         let format = rdf::parse_format(format)?;
         self.to_rdf_graph(py, base, allow_relative, allow_remote, contexts)?
@@ -824,8 +838,9 @@ impl PyRoCrate {
         base: Option<String>,
         allow_relative: bool,
         allow_remote: bool,
-        contexts: Option<HashMap<String, String>>,
+        contexts: Option<Bound<'_, PyDict>>,
     ) -> PyResult<rdf::PyRdfGraph> {
+        let contexts = contexts.as_ref().map(extract_string_map).transpose()?;
         let resolver = rdf::build_resolver(allow_remote, contexts)?;
         let options = rdf::conversion_options(base, allow_relative)?;
         let rocrate = &self.inner;
@@ -852,8 +867,9 @@ impl PyRoCrate {
         term: &str,
         strict: bool,
         allow_remote: bool,
-        contexts: Option<HashMap<String, String>>,
+        contexts: Option<Bound<'_, PyDict>>,
     ) -> PyResult<String> {
+        let contexts = contexts.as_ref().map(extract_string_map).transpose()?;
         let resolved = rdf::resolve_context(py, &self.inner.context, allow_remote, contexts)?;
         if strict {
             resolved.expand_term_checked(term, false)
@@ -873,8 +889,9 @@ impl PyRoCrate {
         py: Python<'_>,
         iri: &str,
         allow_remote: bool,
-        contexts: Option<HashMap<String, String>>,
+        contexts: Option<Bound<'_, PyDict>>,
     ) -> PyResult<String> {
+        let contexts = contexts.as_ref().map(extract_string_map).transpose()?;
         let resolved = rdf::resolve_context(py, &self.inner.context, allow_remote, contexts)?;
         Ok(resolved.compact_iri(iri))
     }

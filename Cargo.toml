@@ -38,6 +38,7 @@ bytes = "1.12.1"
 regex = "1.13.1"
 oxrdf = "0.3"
 oxrdfio = "0.2"
+indexmap = "2.14.2"
 
 [lib]
 name = "rocraters"
@@ -68,6 +69,7 @@ subcrate-resolution = [
     "dep:bytes",
     "dep:regex",
 ]
+preserve-order = ["dep:indexmap", "indexmap/serde", "serde_json/preserve_order"]
 
 [dependencies]
 serde = { workspace = true }
@@ -91,8 +93,12 @@ bytes = { workspace = true, optional = true }
 regex = { workspace = true, optional = true }
 oxrdf = { workspace = true, optional = true }
 oxrdfio = { workspace = true, optional = true }
+indexmap = { workspace = true, optional = true }
 
 
 [dev-dependencies]
 mockito = "1.7.2"
 criterion = "0.8"
+
+[package.metadata.docs.rs]
+all-features = true

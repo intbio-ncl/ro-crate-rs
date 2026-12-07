@@ -3,13 +3,13 @@
 use crate::ro_crate::constraints::EntityValue;
 use crate::ro_crate::constraints::{DataType, License};
 use crate::ro_crate::modify::{DynamicEntityManipulation, search_dynamic_entity_for_key};
+use crate::ro_crate::schema::Map;
 use log::debug;
 use serde::ser::SerializeMap;
 use serde::{
     Deserialize, Deserializer, Serialize, Serializer,
     de::{self, MapAccess, Visitor},
 };
-use std::collections::HashMap;
 use std::fmt;
 
 use super::constraints::Id;
@@ -42,7 +42,7 @@ pub struct RootDataEntity {
     pub license: License,
     // Optional Hashmap to enable key/value pair addition depending on crate
     // information.
-    pub dynamic_entity: Option<HashMap<String, EntityValue>>,
+    pub dynamic_entity: Option<Map<String, EntityValue>>,
 }
 
 /// Implements the 'Display' trait for RootDataEntity to enable pretty printing
@@ -58,7 +58,7 @@ impl fmt::Display for RootDataEntity {
 impl RootDataEntity {
     /// Adds the ID of an entity to the part of vec of the RootDataEntity
     pub fn add_entity_to_partof(&mut self, id_target: String) {
-        let dynamic_entity = self.dynamic_entity.get_or_insert_with(HashMap::new);
+        let dynamic_entity = self.dynamic_entity.get_or_insert_with(Map::new);
 
         match dynamic_entity.get_mut("hasPart") {
             // Checks to see if array already present and if the id is already
@@ -181,17 +181,17 @@ impl RootDataEntity {
 
 impl DynamicEntityManipulation for RootDataEntity {
     /// Implements modification of dynamic entity
-    fn dynamic_entity(&mut self) -> &mut Option<HashMap<String, EntityValue>> {
+    fn dynamic_entity(&mut self) -> &mut Option<Map<String, EntityValue>> {
         &mut self.dynamic_entity
     }
     /// Allows immutable dynamic entities to be used
-    fn dynamic_entity_immut(&self) -> &Option<HashMap<String, EntityValue>> {
+    fn dynamic_entity_immut(&self) -> &Option<Map<String, EntityValue>> {
         &self.dynamic_entity
     }
 }
 
 impl CustomSerialize for RootDataEntity {
-    fn dynamic_entity(&self) -> Option<&HashMap<String, EntityValue>> {
+    fn dynamic_entity(&self) -> Option<&Map<String, EntityValue>> {
         self.dynamic_entity.as_ref()
     }
 
@@ -231,7 +231,7 @@ impl Serialize for RootDataEntity {
 
 // Custom serailiser for root entity.
 pub trait CustomSerialize: Serialize {
-    fn dynamic_entity(&self) -> Option<&HashMap<String, EntityValue>>;
+    fn dynamic_entity(&self) -> Option<&Map<String, EntityValue>>;
     fn id(&self) -> &String;
     fn type_(&self) -> &DataType;
     fn name(&self) -> &String;
@@ -287,7 +287,7 @@ impl<'de> Deserialize<'de> for RootDataEntity {
                 let mut description = None;
                 let mut date_published = None;
                 let mut license = None;
-                let mut dynamic_entity: HashMap<String, EntityValue> = HashMap::new();
+                let mut dynamic_entity: Map<String, EntityValue> = Map::new();
 
                 while let Some(key) = map.next_key::<String>()? {
                     match key.as_str() {

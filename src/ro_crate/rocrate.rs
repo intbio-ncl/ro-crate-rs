@@ -11,8 +11,8 @@ use crate::ro_crate::constraints::Id;
 pub use crate::ro_crate::context::{ContextItem, RoCrateContext};
 pub use crate::ro_crate::graph_vector::GraphVector;
 use crate::ro_crate::modify::DynamicEntityManipulation;
+use crate::ro_crate::schema::Map;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::fmt;
 
 /// Represents a Research Object Crate (RO-Crate) metadata structure.
@@ -266,7 +266,7 @@ impl RoCrate {
     pub fn add_dynamic_entity_property(
         &mut self,
         id: &str,
-        property: HashMap<String, EntityValue>,
+        property: Map<String, EntityValue>,
     ) -> bool {
         if let Some(index) = self.find_entity_index(id) {
             self.graph[index].add_dynamic_entity_field(property);
@@ -434,7 +434,7 @@ mod tests {
         let mut rocrate = crate::ro_crate::read::read_crate(&path, 0).unwrap();
         rocrate.add_dynamic_entity_property(
             "./",
-            HashMap::from([(
+            Map::from([(
                 "hasPart".to_string(),
                 EntityValue::EntityId(Id::Id("data.csv".to_string())),
             )]),

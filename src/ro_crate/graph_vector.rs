@@ -4,12 +4,12 @@ use crate::ro_crate::data_entity::DataEntity;
 use crate::ro_crate::metadata_descriptor::MetadataDescriptor;
 use crate::ro_crate::modify::DynamicEntityManipulation;
 use crate::ro_crate::root::RootDataEntity;
+use crate::ro_crate::schema::Map;
 use log::error;
 use serde::de::Error as SerdeError;
 use serde::ser::Serializer;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Error as SerdeJsonError, Value};
-use std::collections::HashMap;
 
 /// Represents the various types of entities contained within the graph of an RO-Crate.
 ///
@@ -201,7 +201,7 @@ impl GraphVector {
 
     /// Adds new information to an entity identified by ID. The new info is given as a
     /// map (key-value pairs) and is added to the entity's dynamic_entity hashmap.
-    pub fn add_dynamic_entity_field(&mut self, values: HashMap<String, EntityValue>) {
+    pub fn add_dynamic_entity_field(&mut self, values: Map<String, EntityValue>) {
         match self {
             GraphVector::MetadataDescriptor(descriptor) => descriptor.add_dynamic_fields(values),
             GraphVector::RootDataEntity(entity) => entity.add_dynamic_fields(values),

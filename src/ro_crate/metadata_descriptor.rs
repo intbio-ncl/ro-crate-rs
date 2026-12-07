@@ -6,12 +6,12 @@
 use crate::ro_crate::constraints::EntityValue;
 use crate::ro_crate::constraints::{DataType, Id};
 use crate::ro_crate::modify::*;
+use crate::ro_crate::schema::Map;
 use serde::ser::SerializeMap;
 use serde::{
     Deserialize, Deserializer, Serialize, Serializer,
     de::{self, MapAccess, Visitor},
 };
-use std::collections::HashMap;
 use std::fmt;
 
 /// Represents the metadata descriptor for entire RoCrate.
@@ -31,7 +31,7 @@ pub struct MetadataDescriptor {
     /// Should reference the root data entity buy using `./`
     pub about: Id,
     /// Optional dynamic entity for further population of key:value pairs
-    pub dynamic_entity: Option<HashMap<String, EntityValue>>,
+    pub dynamic_entity: Option<Map<String, EntityValue>>,
 }
 
 /// Custom display formatting for `MetadataDescriptor`
@@ -46,10 +46,10 @@ impl fmt::Display for MetadataDescriptor {
 }
 
 impl DynamicEntityManipulation for MetadataDescriptor {
-    fn dynamic_entity(&mut self) -> &mut Option<HashMap<String, EntityValue>> {
+    fn dynamic_entity(&mut self) -> &mut Option<Map<String, EntityValue>> {
         &mut self.dynamic_entity
     }
-    fn dynamic_entity_immut(&self) -> &Option<HashMap<String, EntityValue>> {
+    fn dynamic_entity_immut(&self) -> &Option<Map<String, EntityValue>> {
         &self.dynamic_entity
     }
 }
@@ -144,7 +144,7 @@ impl MetadataDescriptor {
 /// This implementation provides custom serialization logic for `MetadataDescriptor`,
 /// enabling serialization of both its static and dynamic fields.
 impl CustomSerialize for MetadataDescriptor {
-    fn dynamic_entity(&self) -> Option<&HashMap<String, EntityValue>> {
+    fn dynamic_entity(&self) -> Option<&Map<String, EntityValue>> {
         self.dynamic_entity.as_ref()
     }
 
@@ -184,9 +184,9 @@ impl Serialize for MetadataDescriptor {
 /// for complex data structures, particularly those that include dynamic properties
 /// alongside standard serializable fields. This trait is particularly useful for types
 /// that contain a mix of static fields (like `id`, `type_`, etc.) and a flexible
-/// collection of dynamic properties (like a `HashMap` for additional data).
+/// collection of dynamic properties (like a [`Map`] for additional data).
 pub trait CustomSerialize: Serialize {
-    fn dynamic_entity(&self) -> Option<&HashMap<String, EntityValue>>;
+    fn dynamic_entity(&self) -> Option<&Map<String, EntityValue>>;
     fn id(&self) -> &String;
     fn type_(&self) -> &DataType;
     fn conforms_to(&self) -> &Id;
@@ -247,7 +247,7 @@ impl<'de> Deserialize<'de> for MetadataDescriptor {
                 let mut type_ = None;
                 let mut conforms_to = None;
                 let mut about = None;
-                let mut dynamic_entity: HashMap<String, EntityValue> = HashMap::new();
+                let mut dynamic_entity: Map<String, EntityValue> = Map::new();
 
                 // Iterating through the map
                 while let Some(key) = map.next_key::<String>()? {
@@ -297,7 +297,7 @@ mod tests {
             type_: DataType::Term("MetadataType".to_string()),
             conforms_to: Id::Id("conformsTo_id".to_string()),
             about: Id::Id("about_id".to_string()),
-            dynamic_entity: Some(HashMap::new()),
+            dynamic_entity: Some(Map::new()),
         };
 
         assert_eq!(metadata.id, "metadata_id");
@@ -315,7 +315,7 @@ mod tests {
             type_: DataType::Term("MetadataType".to_string()),
             conforms_to: Id::Id("conformsTo_id".to_string()),
             about: Id::Id("about_id".to_string()),
-            dynamic_entity: Some(HashMap::new()),
+            dynamic_entity: Some(Map::new()),
         };
 
         // Adding a dynamic entity
@@ -345,7 +345,7 @@ mod tests {
             type_: DataType::Term("MetadataType".to_string()),
             conforms_to: Id::Id("conformsTo_id".to_string()),
             about: Id::Id("about_id".to_string()),
-            dynamic_entity: Some(HashMap::new()),
+            dynamic_entity: Some(Map::new()),
         };
 
         let serialized = serde_json::to_string(&metadata).unwrap();

@@ -13,10 +13,10 @@ use rocraters::ro_crate::constraints::Id;
 use rocraters::ro_crate::graph_vector::GraphVector;
 use rocraters::ro_crate::object_storage::relative_to_object_store;
 use rocraters::ro_crate::read::{validate_crate_keys, CrateReadError, ValidationResult};
+use rocraters::ro_crate::schema::Map;
 use rocraters::ro_crate::schema::{load_rocrate_schema, RoCrateSchemaVersion};
 use serde::Serialize;
 use serde_json::to_string_pretty;
-use std::collections::HashMap;
 
 /// Maps a schema version onto its "major.minor" string
 fn schema_version_to_str(version: RoCrateSchemaVersion) -> Option<&'static str> {
@@ -49,7 +49,7 @@ pub fn add_field(command: AddFieldCommand) {
     let mut rocrate = load_for_update(target);
     let value = parse_entity_value(&command.value, command.json);
 
-    if !rocrate.add_dynamic_entity_property(&command.id, HashMap::from([(command.key, value)])) {
+    if !rocrate.add_dynamic_entity_property(&command.id, Map::from([(command.key, value)])) {
         entity_not_found(&command.id);
     }
     save_crate(&rocrate, target);

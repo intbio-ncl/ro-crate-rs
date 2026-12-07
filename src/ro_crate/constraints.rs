@@ -4,10 +4,10 @@
 //! the available types for any additional fields added to an entity object
 //! (EntityValue)
 
+use crate::ro_crate::schema::Map;
 use serde::de::{self, MapAccess, SeqAccess, Visitor};
 use serde::ser::{SerializeMap, SerializeSeq};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use std::collections::HashMap;
 use std::fmt;
 
 /// ID definition in both single and vec forat
@@ -47,7 +47,7 @@ impl Serialize for Id {
 
                 for id in id_values {
                     // Create a temporary map with `{"@id": "value"}` for each ID
-                    let mut temp_map = HashMap::new();
+                    let mut temp_map = Map::new();
                     temp_map.insert("@id", id);
 
                     // Serialize the temporary map as an element in the sequence
@@ -96,7 +96,7 @@ impl<'de> Deserialize<'de> for Id {
             {
                 let mut ids = Vec::new();
 
-                while let Some(map) = seq.next_element::<HashMap<String, String>>()? {
+                while let Some(map) = seq.next_element::<Map<String, String>>()? {
                     if let Some(id) = map.get("@id") {
                         ids.push(id.clone());
                     } else {
@@ -205,8 +205,8 @@ pub enum EntityValue {
     EntityNull(Option<bool>),
     EntityNone(Option<String>),
     EntityVec(Vec<EntityValue>),
-    EntityObject(HashMap<String, EntityValue>),
-    EntityVecObject(Vec<HashMap<String, EntityValue>>),
+    EntityObject(Map<String, EntityValue>),
+    EntityVecObject(Vec<Map<String, EntityValue>>),
     NestedDynamicEntity(Box<EntityValue>),
     Fallback(Option<serde_json::Value>),
 }
@@ -281,7 +281,7 @@ impl EntityValue {
         }
 
         // Handle objects (key-value pairs)
-        if let Ok(parsed) = serde_json::from_str::<HashMap<String, EntityValue>>(input) {
+        if let Ok(parsed) = serde_json::from_str::<Map<String, EntityValue>>(input) {
             return Some(EntityValue::EntityObject(parsed));
         }
 

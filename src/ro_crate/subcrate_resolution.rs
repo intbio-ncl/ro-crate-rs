@@ -602,7 +602,7 @@ mod subcrate_tests {
     use crate::ro_crate::constraints::{DataType, EntityValue, Id};
     use crate::ro_crate::data_entity::DataEntity;
     use crate::ro_crate::modify::DynamicEntityManipulation;
-    use std::collections::HashMap;
+    use crate::ro_crate::schema::Map;
 
     #[test]
     fn zip_metadata_is_bounded_after_decompression() {
@@ -805,7 +805,7 @@ mod subcrate_tests {
         DataEntity {
             id: "test-id".to_string(),
             type_: DataType::Term("Dataset".to_string()),
-            dynamic_entity: Some(HashMap::from([(
+            dynamic_entity: Some(Map::from([(
                 key.to_string(),
                 EntityValue::EntityId(Id::Id(value.to_string())),
             )])),
@@ -837,7 +837,7 @@ mod subcrate_tests {
         // Test if get_id returns subjectOf when distribution and id are set
         let mut entity =
             create_data_entity_with_property("subjectOf", "http://example.com/metadata");
-        entity.add_dynamic_fields(HashMap::from([(
+        entity.add_dynamic_fields(Map::from([(
             "distribution".to_string(),
             EntityValue::EntityId(Id::Id("http://example.com/archive.zip".to_string())),
         )]));

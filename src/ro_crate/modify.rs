@@ -4,11 +4,11 @@
 //! RO-Crate entity. It can be added, modified or deleted.
 
 use crate::ro_crate::constraints::*;
+use crate::ro_crate::schema::Map;
 use log::debug;
 use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
 use serde_json::Value;
-use std::collections::HashMap;
 
 /// A trait for manipulating dynamic entities within an RO-Crate object.
 ///
@@ -20,19 +20,19 @@ use std::collections::HashMap;
 /// Additions need to be updated due to evolution of the EntityValue type. There
 /// will be some redundency.
 pub trait DynamicEntityManipulation: Serialize {
-    /// Gets a mutable reference to the dynamic entity's underlying HashMap.
-    fn dynamic_entity(&mut self) -> &mut Option<HashMap<String, EntityValue>>;
+    /// Gets a mutable reference to the dynamic entity's underlying [`Map`].
+    fn dynamic_entity(&mut self) -> &mut Option<Map<String, EntityValue>>;
 
-    /// Gets an immutable reference to the dynamic entity's underlying HashMap.
-    fn dynamic_entity_immut(&self) -> &Option<HashMap<String, EntityValue>>;
+    /// Gets an immutable reference to the dynamic entity's underlying [`Map`].
+    fn dynamic_entity_immut(&self) -> &Option<Map<String, EntityValue>>;
 
     /// Adds dynamic fields to the entity
     ///
     /// # Arguments
-    /// * 'values' - A 'Hashmap' containing a key and a valid EntityValue type
-    fn add_dynamic_fields(&mut self, values: HashMap<String, EntityValue>) {
+    /// * `values` - A [`Map`] containing a key and a valid EntityValue type
+    fn add_dynamic_fields(&mut self, values: Map<String, EntityValue>) {
         self.dynamic_entity()
-            .get_or_insert_with(HashMap::new)
+            .get_or_insert_with(Map::new)
             .extend(values);
     }
 
@@ -43,9 +43,9 @@ pub trait DynamicEntityManipulation: Serialize {
     /// * `value` - The string value to be added.
     fn add_string_value(&mut self, key: String, value: String) {
         // Use `entry` API for a more concise approach
-        // This will automatically create the HashMap if it doesn't exist
+        // This will automatically create the Map if it doesn't exist
         self.dynamic_entity()
-            .get_or_insert_with(HashMap::new)
+            .get_or_insert_with(Map::new)
             .insert(key, EntityValue::EntityString(value));
     }
 
@@ -56,7 +56,7 @@ pub trait DynamicEntityManipulation: Serialize {
     /// * `value` - The `Id` value to be added.    
     fn add_id_value(&mut self, key: String, value: Id) {
         self.dynamic_entity()
-            .get_or_insert_with(HashMap::new)
+            .get_or_insert_with(Map::new)
             .insert(key, EntityValue::EntityId(value));
     }
 
@@ -79,7 +79,7 @@ pub trait DynamicEntityManipulation: Serialize {
     /// `true` if the value is found, otherwise `false`.
     fn search_value(&self, search_value: &EntityValue) -> bool {
         if let Some(dynamic_entity) = self.dynamic_entity_immut() {
-            for (_key, value) in dynamic_entity.iter() {
+            for value in dynamic_entity.values() {
                 if value == search_value {
                     return true;
                 }
@@ -99,7 +99,7 @@ pub trait DynamicEntityManipulation: Serialize {
     fn search_properties_for_value(&self, search_property: &str) -> Option<EntityValue> {
         /// Recursive function for traversing nested objects.
         fn search_obj(
-            object: &HashMap<String, EntityValue>,
+            object: &Map<String, EntityValue>,
             search_property: &str,
         ) -> Option<EntityValue> {
             for (key, value) in object.iter() {
@@ -137,7 +137,7 @@ pub trait DynamicEntityManipulation: Serialize {
 
         /// recursive function for traversing nested objects.
         /// Should probably move out from nest
-        fn search_nested_object(object: &HashMap<String, EntityValue>) -> Vec<String> {
+        fn search_nested_object(object: &Map<String, EntityValue>) -> Vec<String> {
             let mut key_vec: Vec<String> = Vec::new();
             for (_key, value) in object.iter() {
                 key_vec.push(_key.clone());
@@ -276,7 +276,7 @@ pub trait DynamicEntityManipulation: Serialize {
         let mut updated = false;
 
         if let Some(dynamic_entity) = &mut self.dynamic_entity() {
-            for (_key, value) in dynamic_entity.iter_mut() {
+            for value in dynamic_entity.values_mut() {
                 match value {
                     EntityValue::EntityId(Id::IdArray(ids)) => {
                         for id in ids.iter_mut() {
@@ -328,6 +328,9 @@ fn remove_matching_value_from_json(value: &mut Value, target_value: &str) {
                 .collect();
 
             for key in keys_to_remove {
+                #[cfg(feature = "preserve-order")]
+                obj.shift_remove(&key);
+                #[cfg(not(feature = "preserve-order"))]
                 obj.remove(&key);
             }
 
@@ -352,7 +355,7 @@ fn remove_matching_value_from_json(value: &mut Value, target_value: &str) {
 
 /// Returns key from dynamic_entity
 pub fn search_dynamic_entity_for_key(
-    dynamic_entity: &HashMap<String, EntityValue>,
+    dynamic_entity: &Map<String, EntityValue>,
     target_value: &EntityValue,
 ) -> Option<String> {
     for (key, value) in dynamic_entity.iter() {
@@ -378,7 +381,7 @@ pub fn search_dynamic_entity_for_key(
 /// # Note
 /// This is utilised by both DataEntity and ContextualEntity
 pub trait CustomSerialize: Serialize {
-    fn dynamic_entity(&self) -> Option<&HashMap<String, EntityValue>>;
+    fn dynamic_entity(&self) -> Option<&Map<String, EntityValue>>;
     fn id(&self) -> &String;
     fn type_(&self) -> &DataType;
 
@@ -409,20 +412,20 @@ mod tests {
     struct TestEntity {
         pub id: String,
         pub type_: DataType,
-        pub dynamic_entity: Option<HashMap<String, EntityValue>>,
+        pub dynamic_entity: Option<Map<String, EntityValue>>,
     }
 
     impl DynamicEntityManipulation for TestEntity {
-        fn dynamic_entity(&mut self) -> &mut Option<HashMap<String, EntityValue>> {
+        fn dynamic_entity(&mut self) -> &mut Option<Map<String, EntityValue>> {
             &mut self.dynamic_entity
         }
-        fn dynamic_entity_immut(&self) -> &Option<HashMap<String, EntityValue>> {
+        fn dynamic_entity_immut(&self) -> &Option<Map<String, EntityValue>> {
             &self.dynamic_entity
         }
     }
 
     impl CustomSerialize for TestEntity {
-        fn dynamic_entity(&self) -> Option<&HashMap<String, EntityValue>> {
+        fn dynamic_entity(&self) -> Option<&Map<String, EntityValue>> {
             self.dynamic_entity.as_ref()
         }
 
@@ -466,7 +469,7 @@ mod tests {
             type_: DataType::Term("test_type".to_string()),
             dynamic_entity: None,
         };
-        entity.add_dynamic_fields(HashMap::from([(
+        entity.add_dynamic_fields(Map::from([(
             "enabled".to_string(),
             EntityValue::EntityBool(true),
         )]));
@@ -481,7 +484,7 @@ mod tests {
         let mut entity = TestEntity {
             id: "test_id".to_string(),
             type_: DataType::Term("test_type".to_string()),
-            dynamic_entity: Some(HashMap::from([(
+            dynamic_entity: Some(Map::from([(
                 "key1".to_string(),
                 EntityValue::EntityString("value1".to_string()),
             )])),
@@ -496,7 +499,7 @@ mod tests {
         let mut entity = TestEntity {
             id: "test_id".to_string(),
             type_: DataType::Term("test_type".to_string()),
-            dynamic_entity: Some(HashMap::from([
+            dynamic_entity: Some(Map::from([
                 (
                     "key1".to_string(),
                     EntityValue::EntityString("value1".to_string()),
@@ -517,7 +520,7 @@ mod tests {
         let entity = TestEntity {
             id: "test_id".to_string(),
             type_: DataType::Term("test_type".to_string()),
-            dynamic_entity: Some(HashMap::from([(
+            dynamic_entity: Some(Map::from([(
                 "key1".to_string(),
                 EntityValue::EntityString("value1".to_string()),
             )])),

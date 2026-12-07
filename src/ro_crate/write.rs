@@ -5,9 +5,10 @@
 
 use crate::ro_crate::read::{CrateReadError, read_crate};
 use crate::ro_crate::rocrate::RoCrate;
+use crate::ro_crate::schema::Map;
 use dirs;
 use log::{debug, error};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -449,7 +450,7 @@ fn get_noncontained_data_entites(
     rocrate: &mut RoCrate,
     crate_path: &RoCrateZipPaths,
     inverse: bool,
-) -> Result<HashMap<String, PathBuf>, WriteError> {
+) -> Result<Map<String, PathBuf>, WriteError> {
     // Get all IDs for the target crate
     // Assumed that all data entities are discrete objects, and that not file
     // has been referenced without being described
@@ -474,8 +475,8 @@ fn get_noncontained_paths(
     ids: Vec<&String>,
     crate_dir: &Path,
     inverse: bool,
-) -> Result<HashMap<String, PathBuf>, WriteError> {
-    let mut nonrels: HashMap<String, PathBuf> = HashMap::new();
+) -> Result<Map<String, PathBuf>, WriteError> {
+    let mut nonrels: Map<String, PathBuf> = Map::new();
 
     // Get the absolute path of the crate directory
     let rocrate_path = crate_dir.canonicalize()?;
@@ -701,7 +702,6 @@ mod write_crate_tests {
     use super::*;
     use crate::ro_crate::read::{parse_zip, read_crate};
     use dirs::home_dir;
-    use std::collections::HashMap;
     use std::fs;
     use std::path::Path;
     use std::path::PathBuf;
@@ -889,7 +889,7 @@ mod write_crate_tests {
         assert_eq!(directory_contents, test_vec);
     }
 
-    fn user_root_unix(mut path_types: HashMap<String, bool>) -> HashMap<String, bool> {
+    fn user_root_unix(mut path_types: Map<String, bool>) -> Map<String, bool> {
         if !cfg!(windows) {
             // root path
             let mut tempfile = tempfile::NamedTempFile::new().unwrap();
@@ -944,7 +944,7 @@ mod write_crate_tests {
         let mut file = std::fs::File::create_new(&invalid).unwrap();
         file.write_all("Invalid JSON".as_bytes()).unwrap();
 
-        let mut path_types: HashMap<String, bool> = HashMap::new();
+        let mut path_types: Map<String, bool> = Map::new();
 
         path_types.insert("../invalid.json".to_string(), true); // Windows File Path
         path_types.insert("../external.txt".to_string(), true); // Windows File Path
@@ -1242,7 +1242,7 @@ mod write_crate_tests {
 
     #[test]
     fn test_is_not_url() {
-        let mut url_types: HashMap<&str, bool> = HashMap::new();
+        let mut url_types: Map<&str, bool> = Map::new();
 
         // A highly expansive and overkill URL/file path fixture generated with
         // GPT

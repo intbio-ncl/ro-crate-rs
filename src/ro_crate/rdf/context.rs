@@ -1,23 +1,22 @@
 //! Core context types for JSON-LD to RDF conversion.
 
-use std::collections::HashMap;
-
 use serde::{Deserialize, Serialize};
 use url::Url;
 use uuid::Uuid;
 
 use crate::ro_crate::context::RoCrateContext;
 use crate::ro_crate::rdf::error::ContextError;
+use crate::ro_crate::schema::Map;
 
 /// Holds resolved term and prefix mappings from JSON-LD contexts.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResolvedContext {
     /// Map from short term to full IRI (e.g., "name" -> "http://schema.org/name")
-    pub terms: HashMap<String, String>,
+    pub terms: Map<String, String>,
 
     /// Map from prefix to namespace (e.g., "schema" -> "http://schema.org/")
     /// Used for prefixed terms like "schema:Person"
-    pub prefixes: HashMap<String, String>,
+    pub prefixes: Map<String, String>,
 
     /// The @base IRI for resolving relative references
     /// If None, relative references are not resolved
@@ -219,8 +218,8 @@ impl ResolvedContext {
     /// Creates a new empty resolved context.
     pub fn new(original: RoCrateContext) -> Self {
         Self {
-            terms: HashMap::new(),
-            prefixes: HashMap::new(),
+            terms: Map::new(),
+            prefixes: Map::new(),
             base: None,
             vocab: None,
             original,

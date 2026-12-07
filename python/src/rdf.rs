@@ -1,6 +1,7 @@
 //! RDF bindings for ro-crate-rs core (requires the `rdf` feature)
 
 use crate::PyRoCrate;
+use ::rocraters::ro_crate::schema::Map;
 use ::rocraters::ro_crate::context::RoCrateContext;
 use ::rocraters::ro_crate::rdf::{
     rdf_graph_to_rocrate, rdf_to_rocrate, ContextResolverBuilder, ConversionOptions, RdfFormat,
@@ -8,7 +9,6 @@ use ::rocraters::ro_crate::rdf::{
 };
 use pyo3::exceptions::{PyIOError, PyValueError};
 use pyo3::prelude::*;
-use std::collections::HashMap;
 use std::fs::File;
 
 /// Parses an RDF format name or file extension
@@ -27,7 +27,7 @@ pub fn parse_format(format: &str) -> PyResult<RdfFormat> {
 /// Builds a context resolver from preloaded context documents and remote access
 pub fn build_resolver(
     allow_remote: bool,
-    contexts: Option<HashMap<String, String>>,
+    contexts: Option<Map<String, String>>,
 ) -> PyResult<ContextResolverBuilder> {
     let mut resolver = ContextResolverBuilder::new();
     for (url, json) in contexts.unwrap_or_default() {
@@ -44,7 +44,7 @@ pub fn resolve_context(
     py: Python<'_>,
     context: &RoCrateContext,
     allow_remote: bool,
-    contexts: Option<HashMap<String, String>>,
+    contexts: Option<Map<String, String>>,
 ) -> PyResult<ResolvedContext> {
     let resolver = build_resolver(allow_remote, contexts)?;
     py.detach(|| resolver.resolve(context)).map_err(rdf_error)

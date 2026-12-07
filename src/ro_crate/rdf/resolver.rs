@@ -10,6 +10,7 @@ use crate::ro_crate::schema::{
 
 use super::context::{ResolvedContext, resolution_base};
 use super::error::ContextError;
+use crate::ro_crate::schema::Map;
 
 /// URL for the RO-Crate 1.1 JSON-LD context.
 pub const ROCRATE_1_1_CONTEXT_URL: &str = "https://w3id.org/ro/crate/1.1/context";
@@ -32,8 +33,8 @@ pub struct ContextResolverBuilder {
 
 #[derive(Clone)]
 struct CachedContext {
-    terms: HashMap<String, String>,
-    prefixes: HashMap<String, String>,
+    terms: Map<String, String>,
+    prefixes: Map<String, String>,
     nested_urls: Vec<String>,
 }
 
@@ -265,7 +266,7 @@ impl ContextResolverBuilder {
 
     fn process_embedded(
         &self,
-        map: &HashMap<String, String>,
+        map: &Map<String, String>,
         resolved: &mut ResolvedContext,
         is_root: bool,
     ) {
@@ -296,8 +297,8 @@ fn parse_context_json(json: &str) -> Result<CachedContext, ContextError> {
 
 fn parse_context_value(value: &serde_json::Value) -> Result<CachedContext, ContextError> {
     let mut cached = CachedContext {
-        terms: HashMap::new(),
-        prefixes: HashMap::new(),
+        terms: Map::new(),
+        prefixes: Map::new(),
         nested_urls: Vec::new(),
     };
 
@@ -417,7 +418,7 @@ mod tests {
     #[test]
     fn test_default_to_1_3_when_no_version() {
         // Use a custom embedded context with no RO-Crate URL
-        let mut embedded = HashMap::new();
+        let mut embedded = Map::new();
         embedded.insert(
             "customTerm".to_string(),
             "http://example.org/custom".to_string(),
@@ -435,7 +436,7 @@ mod tests {
 
     #[test]
     fn test_resolve_extended_with_base() {
-        let mut embedded = HashMap::new();
+        let mut embedded = Map::new();
         embedded.insert("@base".to_string(), "urn:uuid:1234-5678".to_string());
         embedded.insert(
             "customTerm".to_string(),
@@ -464,7 +465,7 @@ mod tests {
             }
         }"#;
 
-        let mut embedded = HashMap::new();
+        let mut embedded = Map::new();
         embedded.insert("@base".to_string(), "urn:uuid:local".to_string());
 
         let context = RoCrateContext::ExtendedContext(vec![
@@ -552,7 +553,7 @@ mod tests {
 
     #[test]
     fn test_expand_term_vocab_fallback() {
-        let mut embedded = HashMap::new();
+        let mut embedded = Map::new();
         embedded.insert("@vocab".to_string(), "http://schema.org/".to_string());
 
         let context = RoCrateContext::ExtendedContext(vec![ContextItem::EmbeddedContext(embedded)]);

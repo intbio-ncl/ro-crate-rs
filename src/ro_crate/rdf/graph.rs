@@ -1,18 +1,17 @@
 //! RDF graph types for RO-Crate conversion.
 
-use std::collections::HashSet;
-
 use oxrdf::Triple;
 
 use super::context::ResolvedContext;
+use crate::ro_crate::schema::Set;
 
 /// Result of converting an RoCrate to RDF.
 ///
 /// Contains deduplicated triples and the resolved context used for conversion.
 #[derive(Debug, Clone)]
 pub struct RdfGraph {
-    /// The RDF triples. Uses HashSet for automatic deduplication.
-    pub triples: HashSet<Triple>,
+    /// The RDF triples. Uses a set for automatic deduplication.
+    pub triples: Set<Triple>,
     /// The resolved context used for the conversion.
     pub context: ResolvedContext,
 }
@@ -26,7 +25,7 @@ impl RdfGraph {
     /// Creates a new RdfGraph with capacity for the expected triple count.
     pub fn with_capacity(context: ResolvedContext, capacity: usize) -> Self {
         Self {
-            triples: HashSet::with_capacity(capacity),
+            triples: Set::with_capacity(capacity),
             context,
         }
     }
@@ -54,7 +53,7 @@ impl RdfGraph {
 
 impl IntoIterator for RdfGraph {
     type Item = Triple;
-    type IntoIter = std::collections::hash_set::IntoIter<Triple>;
+    type IntoIter = <Set<Triple> as IntoIterator>::IntoIter;
 
     fn into_iter(self) -> Self::IntoIter {
         self.triples.into_iter()

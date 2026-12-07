@@ -8,6 +8,7 @@ use oxrdf::{BlankNode, Literal, NamedNode, NamedOrBlankNode, Term, Triple};
 use crate::ro_crate::constraints::{DataType, EntityValue, Id, License};
 use crate::ro_crate::graph_vector::GraphVector;
 use crate::ro_crate::rocrate::RoCrate;
+use crate::ro_crate::schema::Map;
 
 use super::context::{ResolvedContext, resolution_base};
 use super::error::RdfError;
@@ -218,12 +219,12 @@ impl<'a> RdfConverter<'a> {
         Ok(())
     }
 
-    /// Adds triples from dynamic_entity HashMap.
+    /// Adds triples from dynamic_entity [`Map`].
     fn add_dynamic_triples(
         &mut self,
         graph: &mut RdfGraph,
         subject: &NamedOrBlankNode,
-        dynamic: &HashMap<String, EntityValue>,
+        dynamic: &Map<String, EntityValue>,
     ) -> Result<(), RdfError> {
         for (key, value) in dynamic {
             let pred = self.named_node(key)?;
@@ -450,7 +451,7 @@ fn estimate_entity_value_terms(value: &EntityValue) -> usize {
     }
 }
 
-fn estimate_dynamic_triples(dynamic: &HashMap<String, EntityValue>) -> usize {
+fn estimate_dynamic_triples(dynamic: &Map<String, EntityValue>) -> usize {
     dynamic.values().map(estimate_entity_value_terms).sum()
 }
 
@@ -558,6 +559,7 @@ fn entity_value_to_terms(
 mod tests {
     use super::*;
     use crate::ro_crate::read::read_crate;
+    use crate::ro_crate::schema::Map;
     use std::path::{Path, PathBuf};
 
     fn fixture_path(relative_path: &str) -> PathBuf {
@@ -687,7 +689,7 @@ mod tests {
         let ctx = test_context_with_base();
         let options = ConversionOptions::default();
 
-        let value = EntityValue::EntityObject(HashMap::new());
+        let value = EntityValue::EntityObject(Map::new());
         let terms = entity_value_to_terms(&value, "nested", &ctx, &options).unwrap();
         assert!(terms.is_empty(), "Nested objects should be skipped");
     }
@@ -748,7 +750,7 @@ mod tests {
         let mut crate_ = read_crate(&path, 0).expect("Failed to read crate");
         crate_.context = RoCrateContext::ExtendedContext(vec![
             ContextItem::ReferenceItem("https://w3id.org/ro/crate/1.1/context".to_string()),
-            ContextItem::EmbeddedContext(HashMap::from([("@base".to_string(), URN.to_string())])),
+            ContextItem::EmbeddedContext(Map::from([("@base".to_string(), URN.to_string())])),
         ]);
 
         for options in [

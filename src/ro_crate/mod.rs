@@ -1,7 +1,7 @@
 //! Utility functions and structure for RO-Crate
 //!
 //! # Note
-//! Serialisatoin and deserialisation of RO-Crates to json-ld files heavily leverages
+//! Serialization and deserialization of RO-Crates to json-ld files heavily leverages
 //! the serde and serde-json library
 
 pub mod constraints;

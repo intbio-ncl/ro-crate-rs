@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use rocraters::ro_crate::constraints::{DataType, EntityValue, Id, License};
 use rocraters::ro_crate::context::RoCrateContext;
@@ -13,6 +11,7 @@ use rocraters::ro_crate::rdf::{
 };
 use rocraters::ro_crate::rocrate::RoCrate;
 use rocraters::ro_crate::root::RootDataEntity;
+use rocraters::ro_crate::schema::Map;
 use std::hint::black_box;
 
 const BASE_IRI: &str = "https://example.org/bench/";
@@ -64,7 +63,7 @@ fn synthetic_rocrate(data_entities: usize) -> RoCrate {
         .map(|index| format!("./data/file-{index:05}.csv"))
         .collect();
 
-    let mut root_dynamic = HashMap::with_capacity(2);
+    let mut root_dynamic = Map::with_capacity(2);
     root_dynamic.insert(
         "hasPart".to_string(),
         EntityValue::EntityId(Id::IdArray(data_ids.clone())),
@@ -90,7 +89,7 @@ fn synthetic_rocrate(data_entities: usize) -> RoCrate {
     }));
 
     for index in 0..author_count {
-        let mut dynamic_entity = HashMap::with_capacity(3);
+        let mut dynamic_entity = Map::with_capacity(3);
         dynamic_entity.insert(
             "name".to_string(),
             EntityValue::EntityString(format!("Researcher {index:03}")),
@@ -112,7 +111,7 @@ fn synthetic_rocrate(data_entities: usize) -> RoCrate {
     }
 
     for (index, data_id) in data_ids.iter().enumerate() {
-        let mut dynamic_entity = HashMap::with_capacity(5);
+        let mut dynamic_entity = Map::with_capacity(5);
         dynamic_entity.insert(
             "name".to_string(),
             EntityValue::EntityString(format!("Measurement file {index:05}")),

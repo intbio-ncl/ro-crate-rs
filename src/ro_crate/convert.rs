@@ -1,3 +1,7 @@
+use crate::ro_crate::constraints::{DataType, EntityValue, Id, License};
+use crate::ro_crate::context::{ContextItem, RoCrateContext};
+use crate::ro_crate::graph_vector::GraphVector;
+use crate::ro_crate::rocrate::RoCrate;
 // Aim of this module is to enable ro-crate to parquet conversion
 //
 // The overall structure is as follows (df of strings)
@@ -8,13 +12,9 @@
 //
 // If storage becomes an issue - then that's a good thing and this whole project
 // is succeeding
-use crate::ro_crate::constraints::{DataType, EntityValue, Id, License};
-use crate::ro_crate::context::{ContextItem, RoCrateContext};
-use crate::ro_crate::graph_vector::GraphVector;
-use crate::ro_crate::rocrate::RoCrate;
+use crate::ro_crate::schema::Map;
 use log::warn;
 use polars::prelude::*;
-use std::collections::HashMap;
 use std::path::PathBuf;
 use thiserror::Error;
 
@@ -156,7 +156,7 @@ fn push_license_logic(crate_frame: &mut CrateFrame, object_id: &str, license: &L
 fn push_dynamic_entity_logic(
     crate_frame: &mut CrateFrame,
     object_id: &str,
-    dynamic_entity: &HashMap<String, EntityValue>,
+    dynamic_entity: &Map<String, EntityValue>,
 ) {
     for (key, value) in dynamic_entity {
         match value {

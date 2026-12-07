@@ -5,11 +5,11 @@
 
 use crate::ro_crate::constraints::*;
 use crate::ro_crate::modify::*;
+use crate::ro_crate::schema::Map;
 use serde::{
     Deserialize, Deserializer, Serialize, Serializer,
     de::{self, MapAccess, Visitor},
 };
-use std::collections::HashMap;
 use std::fmt;
 
 /// Defines a contextual entity - an entity without a local
@@ -23,15 +23,15 @@ pub struct ContextualEntity {
     /// Data type for current contextual entity
     pub type_: DataType,
     /// Optional additional metadata
-    pub dynamic_entity: Option<HashMap<String, EntityValue>>,
+    pub dynamic_entity: Option<Map<String, EntityValue>>,
 }
 
 impl DynamicEntityManipulation for ContextualEntity {
     /// Implements dynamic entity to allow sharing of modifications between data/ contextual
-    fn dynamic_entity(&mut self) -> &mut Option<HashMap<String, EntityValue>> {
+    fn dynamic_entity(&mut self) -> &mut Option<Map<String, EntityValue>> {
         &mut self.dynamic_entity
     }
-    fn dynamic_entity_immut(&self) -> &Option<HashMap<String, EntityValue>> {
+    fn dynamic_entity_immut(&self) -> &Option<Map<String, EntityValue>> {
         &self.dynamic_entity
     }
 }
@@ -123,7 +123,7 @@ impl ContextualEntity {
 
 /// Enables custom serialisation of known struct fields
 impl CustomSerialize for ContextualEntity {
-    fn dynamic_entity(&self) -> Option<&HashMap<String, EntityValue>> {
+    fn dynamic_entity(&self) -> Option<&Map<String, EntityValue>> {
         self.dynamic_entity.as_ref()
     }
 
@@ -155,7 +155,7 @@ impl Serialize for ContextualEntity {
 /// The method expects the serialized data to be in a map format (key-value pairs),
 /// which is typical for formats like JSON. It specifically looks for `@id` and `@type`
 /// keys to fill the corresponding fields of `ContextualEntity`. All other keys are treated
-/// as dynamic properties and are stored in a `HashMap`.
+/// as dynamic properties and are stored in a [`Map`].
 impl<'de> Deserialize<'de> for ContextualEntity {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
@@ -176,7 +176,7 @@ impl<'de> Deserialize<'de> for ContextualEntity {
             {
                 let mut id = None;
                 let mut type_ = None;
-                let mut dynamic_entity: HashMap<String, EntityValue> = HashMap::new();
+                let mut dynamic_entity: Map<String, EntityValue> = Map::new();
 
                 while let Some(key) = map.next_key::<String>()? {
                     match key.as_str() {
@@ -214,7 +214,7 @@ mod tests {
         let entity = ContextualEntity {
             id: "entity_id".to_string(),
             type_: DataType::Term("ExampleType".to_string()),
-            dynamic_entity: Some(HashMap::new()),
+            dynamic_entity: Some(Map::new()),
         };
         assert_eq!(entity.id, "entity_id");
         assert!(matches!(entity.type_, DataType::Term(ref t) if t == "ExampleType"));

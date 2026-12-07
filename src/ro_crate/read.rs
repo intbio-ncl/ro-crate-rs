@@ -648,13 +648,12 @@ mod tests {
 
     #[test]
     fn validate_crate_keys_flags_dangling_local_id() {
-        use std::collections::HashMap;
-
         use crate::ro_crate::constraints::{DataType, EntityValue, Id, License};
         use crate::ro_crate::contextual_entity::ContextualEntity;
         use crate::ro_crate::metadata_descriptor::MetadataDescriptor;
         use crate::ro_crate::rocrate::{GraphVector, RoCrate, RoCrateContext};
         use crate::ro_crate::root::RootDataEntity;
+        use crate::ro_crate::schema::Map;
 
         let mut rocrate = RoCrate {
             context: RoCrateContext::ReferenceContext(
@@ -683,7 +682,7 @@ mod tests {
                 dynamic_entity: None,
             }));
         // References "#ghost", which is never defined.
-        let mut props = HashMap::new();
+        let mut props = Map::new();
         props.insert(
             "instrument".to_string(),
             EntityValue::EntityId(Id::Id("#ghost".to_string())),

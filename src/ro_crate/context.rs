@@ -1,10 +1,11 @@
 use log::debug;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::ro_crate::schema::Map;
 use crate::ro_crate::schema::{self, RoCrateSchemaVersion};
+
 /// Defines the JSON-LD contexts in an RO-Crate, facilitating flexible context specification.
 ///
 /// This enum models the `@context` field's variability in RO-Crates, enabling the use of external URLs,
@@ -18,7 +19,7 @@ pub enum RoCrateContext {
     /// A combination of contexts for extended or customized vocabularies, represented as a list of items.
     ExtendedContext(Vec<ContextItem>),
     /// Directly embedded context definitions, ensuring crate portability by using a vector of hash maps for term definitions.    
-    EmbeddedContext(Vec<HashMap<String, String>>),
+    EmbeddedContext(Vec<Map<String, String>>),
 }
 
 /// Represents elements in the `@context` of an RO-Crate, allowing for different ways to define terms.
@@ -36,7 +37,7 @@ pub enum ContextItem {
     ReferenceItem(String),
     /// Directly embedded context definitions, ensureing crate protability by using a vector of
     /// hash maps for term definitions
-    EmbeddedContext(HashMap<String, String>),
+    EmbeddedContext(Map<String, String>),
 }
 
 #[derive(Error, Debug)]
@@ -198,7 +199,7 @@ impl RoCrateContext {
                     Some(ContextItem::EmbeddedContext(map)) => {
                         map.insert("@base".to_string(), base);
                     }
-                    _ => items.push(ContextItem::EmbeddedContext(HashMap::from([(
+                    _ => items.push(ContextItem::EmbeddedContext(Map::from([(
                         "@base".to_string(),
                         base,
                     )]))),
@@ -207,7 +208,7 @@ impl RoCrateContext {
             RoCrateContext::ReferenceContext(reference) => {
                 *self = RoCrateContext::ExtendedContext(vec![
                     ContextItem::ReferenceItem(reference.clone()),
-                    ContextItem::EmbeddedContext(HashMap::from([("@base".to_string(), base)])),
+                    ContextItem::EmbeddedContext(Map::from([("@base".to_string(), base)])),
                 ]);
             }
             RoCrateContext::EmbeddedContext(context) => {
@@ -250,7 +251,7 @@ mod write_crate_tests {
     fn get_urn_uuid_returns_none_for_non_uuid_base() {
         let context =
             super::RoCrateContext::ExtendedContext(vec![super::ContextItem::EmbeddedContext(
-                std::collections::HashMap::from([(
+                crate::ro_crate::schema::Map::from([(
                     "@base".to_string(),
                     "https://example.org/".to_string(),
                 )]),
@@ -344,7 +345,7 @@ mod write_crate_tests {
     #[test]
     fn add_urn_uuid_cannot_extend_an_embedded_only_context() {
         let mut context =
-            super::RoCrateContext::EmbeddedContext(vec![std::collections::HashMap::from([(
+            super::RoCrateContext::EmbeddedContext(vec![crate::ro_crate::schema::Map::from([(
                 "name".to_string(),
                 "http://schema.org/name".to_string(),
             )])]);

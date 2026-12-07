@@ -1,8 +1,12 @@
 //! Validation logic for matching keys to valid context
 
+mod map;
+pub use map::*;
+mod set;
+pub use set::*;
+
 use crate::ro_crate::constraints::{Id, License};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use thiserror::Error;
 pub(crate) const ROCRATE_SCHEMA_1_1: &str = include_str!("../resources/ro_crate_1_1.jsonld");
 pub(crate) const ROCRATE_SCHEMA_1_2: &str = include_str!("../resources/ro_crate_1_2.jsonld");
@@ -26,7 +30,7 @@ pub struct RoCrateJSONLDContext {
     pub is_based_on: Id,
     pub license: License,
     #[serde(rename = "@context")]
-    pub context: HashMap<String, String>,
+    pub context: Map<String, String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,6 +1,6 @@
 //! RDF serialization and parsing for `RdfGraph` using oxrdfio.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::io::Write;
 
 #[cfg(test)]
@@ -23,7 +23,7 @@ use crate::ro_crate::graph_vector::GraphVector;
 use crate::ro_crate::metadata_descriptor::MetadataDescriptor;
 use crate::ro_crate::rocrate::RoCrate;
 use crate::ro_crate::root::RootDataEntity;
-use crate::ro_crate::schema::RoCrateSchemaVersion;
+use crate::ro_crate::schema::{Map, RoCrateSchemaVersion, Set};
 
 const RDF_TYPE_IRI: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 const SCHEMA_ABOUT_IRI: &str = "http://schema.org/about";
@@ -256,14 +256,14 @@ enum EntityType {
 
 #[derive(Debug, Default)]
 struct IndexedEntity {
-    properties: HashMap<String, Vec<EntityValue>>,
+    properties: Map<String, Vec<EntityValue>>,
     outgoing_refs: Vec<String>,
     type_iris: Vec<String>,
 }
 
 #[derive(Debug, Default)]
 struct IndexedGraph {
-    entities: HashMap<String, IndexedEntity>,
+    entities: Map<String, IndexedEntity>,
     metadata_about_candidates: Vec<(String, String)>,
 }
 
@@ -518,9 +518,9 @@ fn compact_entity_value_with_compactor(
 }
 
 fn build_properties_from_indexed_entity(
-    raw_properties: HashMap<String, Vec<EntityValue>>,
+    raw_properties: Map<String, Vec<EntityValue>>,
     compactor: &mut ContextCompactor<'_>,
-) -> HashMap<String, EntityValue> {
+) -> Map<String, EntityValue> {
     raw_properties
         .into_iter()
         .filter_map(|(key, values)| {
@@ -676,8 +676,8 @@ fn collect_reachable_entities_indexed(
     root_iri: &str,
     graph: &IndexedGraph,
     context: &ResolvedContext,
-) -> HashSet<String> {
-    let mut reachable = HashSet::new();
+) -> Set<String> {
+    let mut reachable = Set::new();
     let mut to_process = vec![root_iri.to_string()];
 
     while let Some(current_iri) = to_process.pop() {
@@ -880,9 +880,9 @@ fn parse_literal_heuristically(value_str: &str) -> EntityValue {
 fn extract_entity_properties_simple(
     subject_iri: &str,
     triples: &[Triple],
-) -> HashMap<String, EntityValue> {
+) -> Map<String, EntityValue> {
     let rdf_type = NamedNode::new_unchecked("http://www.w3.org/1999/02/22-rdf-syntax-ns#type");
-    let mut properties: HashMap<String, Vec<EntityValue>> = HashMap::new();
+    let mut properties: Map<String, Vec<EntityValue>> = Map::new();
 
     for triple in triples {
         let subject_str = match &triple.subject {
@@ -919,7 +919,7 @@ fn extract_entity_properties_simple(
 /// Uses an explicit stack to avoid recursion. Includes vocabulary IRIs and
 /// blank nodes; callers can filter to entity subjects as needed.
 #[cfg(test)]
-fn extract_iris_from_entity_value(value: &EntityValue, iris: &mut HashSet<String>) {
+fn extract_iris_from_entity_value(value: &EntityValue, iris: &mut Set<String>) {
     let mut stack: Vec<&EntityValue> = vec![value];
 
     while let Some(current) = stack.pop() {
@@ -1013,16 +1013,16 @@ fn is_entity_subject(iri: &str, triples: &[Triple]) -> bool {
 ///
 /// # Returns
 ///
-/// A HashSet of all reachable entity IRIs that exist in the graph
+/// A [`Set`] of all reachable entity IRIs that exist in the graph
 #[cfg(test)]
 fn collect_reachable_entities(
     root_iri: &str,
     triples: &[Triple],
     context: &ResolvedContext,
-) -> HashSet<String> {
-    let mut reachable = HashSet::new();
+) -> Set<String> {
+    let mut reachable = Set::new();
     let mut to_process = vec![root_iri.to_string()];
-    let mut processed = HashSet::new();
+    let mut processed = Set::new();
 
     while let Some(current_iri) = to_process.pop() {
         if processed.contains(&current_iri) {
@@ -1035,7 +1035,7 @@ fn collect_reachable_entities(
         let properties = extract_entity_properties_simple(&current_iri, triples);
 
         // Find all referenced IRIs
-        let mut referenced_iris = HashSet::new();
+        let mut referenced_iris = Set::new();
         for value in properties.values() {
             extract_iris_from_entity_value(value, &mut referenced_iris);
         }
@@ -2115,7 +2115,7 @@ mod tests {
             type_: DataType::Term("CreativeWork".to_string()),
             conforms_to: Id::Id("https://w3id.org/ro/crate/1.2".to_string()),
             about: Id::Id("./".to_string()),
-            dynamic_entity: Some(HashMap::new()),
+            dynamic_entity: Some(Map::new()),
         };
 
         let root = RootDataEntity {
@@ -2125,7 +2125,7 @@ mod tests {
             description: "A test dataset for round-trip".to_string(),
             date_published: "2024-01-15".to_string(),
             license: License::Description("MIT".to_string()),
-            dynamic_entity: Some(HashMap::new()),
+            dynamic_entity: Some(Map::new()),
         };
 
         let original_crate = RoCrate {
@@ -2200,10 +2200,10 @@ mod tests {
             type_: DataType::Term("CreativeWork".to_string()),
             conforms_to: Id::Id("https://w3id.org/ro/crate/1.2".to_string()),
             about: Id::Id("./".to_string()),
-            dynamic_entity: Some(HashMap::new()),
+            dynamic_entity: Some(Map::new()),
         };
 
-        let mut root_props = HashMap::new();
+        let mut root_props = Map::new();
         root_props.insert(
             "author".to_string(),
             EntityValue::EntityId(Id::Id("./person/alice".to_string())),

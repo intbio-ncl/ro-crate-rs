@@ -6,8 +6,8 @@ use rocraters::ro_crate::read::{
     load_remote, parse_zip, read_crate, read_crate_obj, CrateReadError,
 };
 use rocraters::ro_crate::rocrate::RoCrate;
+use rocraters::ro_crate::schema::Map;
 use rocraters::ro_crate::write::write_crate;
-use std::collections::HashMap;
 use std::fmt::Display;
 use std::io::{self, Read};
 use std::path::PathBuf;
@@ -74,7 +74,7 @@ pub fn arg_or_stdin(value: &str) -> String {
 /// Parses a context URL, or a JSON object of term definitions
 pub fn parse_context_item(item: &str) -> ContextItem {
     if item.trim_start().starts_with('{') {
-        match serde_json::from_str::<HashMap<String, String>>(item) {
+        match serde_json::from_str::<Map<String, String>>(item) {
             Ok(map) => ContextItem::EmbeddedContext(map),
             Err(e) => fail(format!("Invalid embedded context '{}': {}", item, e)),
         }

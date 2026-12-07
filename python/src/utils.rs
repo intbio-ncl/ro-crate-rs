@@ -8,6 +8,7 @@ use ::rocraters::ro_crate::{
     metadata_descriptor::MetadataDescriptor,
     root::RootDataEntity,
 };
+use ::rocraters::ro_crate::schema::Map;
 use pyo3::exceptions::PyTypeError;
 use pyo3::{
     prelude::*,
@@ -15,12 +16,11 @@ use pyo3::{
     Borrowed, Py, PyAny,
 };
 use serde_json::Value;
-use std::collections::HashMap;
 
 pub trait EntityTrait {
     fn id(&self) -> &str;
     fn data_type(&self) -> &DataType;
-    fn dynamic_entity(&self) -> &Option<HashMap<String, EntityValue>>;
+    fn dynamic_entity(&self) -> &Option<Map<String, EntityValue>>;
 }
 
 impl EntityTrait for DataEntity {
@@ -32,7 +32,7 @@ impl EntityTrait for DataEntity {
         &self.type_
     }
 
-    fn dynamic_entity(&self) -> &Option<HashMap<String, EntityValue>> {
+    fn dynamic_entity(&self) -> &Option<Map<String, EntityValue>> {
         &self.dynamic_entity
     }
 }
@@ -46,7 +46,7 @@ impl EntityTrait for ContextualEntity {
         &self.type_
     }
 
-    fn dynamic_entity(&self) -> &Option<HashMap<String, EntityValue>> {
+    fn dynamic_entity(&self) -> &Option<Map<String, EntityValue>> {
         &self.dynamic_entity
     }
 }
@@ -353,7 +353,7 @@ impl<'a, 'py> FromPyObject<'a, 'py> for DataEntityWrapper {
         let type_ = create_data_type_from_dict(&py_dict)?;
 
         // Initialize an empty HashMap to hold dynamic_entity entries
-        let mut dynamic_entity_map: HashMap<String, EntityValue> = HashMap::new();
+        let mut dynamic_entity_map: Map<String, EntityValue> = Map::new();
 
         // Iterate over the dictionary, excluding "id" and "type" keys
         for (key, value) in py_dict.into_iter() {
@@ -392,8 +392,8 @@ impl<'a, 'py> FromPyObject<'a, 'py> for ContextualEntityWrapper {
         let id: String = required_item(&py_dict, "id")?.to_string();
         let type_ = create_data_type_from_dict(&py_dict)?;
 
-        // Initialize an empty HashMap to hold dynamic_entity entries
-        let mut dynamic_entity_map: HashMap<String, EntityValue> = HashMap::new();
+        // Initialize an empty Map to hold dynamic_entity entries
+        let mut dynamic_entity_map: Map<String, EntityValue> = Map::new();
 
         // Iterate over the dictionary, excluding "id" and "type" keys
         for (key, value) in py_dict.into_iter() {
@@ -439,8 +439,8 @@ impl<'a, 'py> FromPyObject<'a, 'py> for RootDataEntityWrapper {
 
         let date_published = required_item(&py_dict, "datePublished")?.to_string();
 
-        // Initialize an empty HashMap to hold dynamic_entity entries
-        let mut dynamic_entity_map: HashMap<String, EntityValue> = HashMap::new();
+        // Initialize an empty Map to hold dynamic_entity entries
+        let mut dynamic_entity_map: Map<String, EntityValue> = Map::new();
 
         // Iterate over the dictionary, excluding "id" and "type" keys
         for (key, value) in py_dict.into_iter() {
@@ -492,7 +492,7 @@ impl<'a, 'py> FromPyObject<'a, 'py> for MetadataDescriptorWrapper {
         let about = convert_dict_to_id(&required_item(&py_dict, "about")?)?;
 
         // Initialize an empty HashMap to hold dynamic_entity entries
-        let mut dynamic_entity_map: HashMap<String, EntityValue> = HashMap::new();
+        let mut dynamic_entity_map: Map<String, EntityValue> = Map::new();
 
         // Iterate over the dictionary, excluding "id" and "type" keys
         for (key, value) in py_dict.into_iter() {
@@ -641,9 +641,9 @@ pub fn convert_pyobject_to_dynamic_entity(obj: &Bound<'_, PyAny>) -> PyResult<En
         return Ok(EntityValue::EntityVec(vec));
     }
 
-    // HashMap<String, EntityValue> or Vec<HashMap<String, EntityValue>>
+    // Map<String, EntityValue> or Vec<Map<String, EntityValue>>
     if let Ok(dict) = obj.cast::<PyDict>() {
-        let mut map: HashMap<String, EntityValue> = HashMap::new();
+        let mut map: Map<String, EntityValue> = Map::new();
         for (k, v) in dict {
             let key: String = k.extract()?;
             let value: EntityValue = convert_pyobject_to_dynamic_entity(&v)?;

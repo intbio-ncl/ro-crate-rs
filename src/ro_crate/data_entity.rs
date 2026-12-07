@@ -5,11 +5,11 @@
 
 use crate::ro_crate::constraints::*;
 use crate::ro_crate::modify::*;
+use crate::ro_crate::schema::Map;
 use serde::{
     Deserialize, Deserializer, Serialize, Serializer,
     de::{self, MapAccess, Visitor},
 };
-use std::collections::HashMap;
 use std::fmt;
 
 /// Represents a data entity with an identifier, type, and dynamic properties.
@@ -25,7 +25,7 @@ pub struct DataEntity {
     /// Defined type, if file MUST be type 'File'
     pub type_: DataType,
     /// Additional metadata
-    pub dynamic_entity: Option<HashMap<String, EntityValue>>,
+    pub dynamic_entity: Option<Map<String, EntityValue>>,
 }
 
 /// Provides functionality for manipulating dynamic properties of a `DataEntity`.
@@ -33,11 +33,11 @@ pub struct DataEntity {
 /// This trait implementation allows for adding, modifying, and removing dynamic properties
 /// stored in the `dynamic_entity` field of `DataEntity`.
 impl DynamicEntityManipulation for DataEntity {
-    fn dynamic_entity(&mut self) -> &mut Option<HashMap<String, EntityValue>> {
+    fn dynamic_entity(&mut self) -> &mut Option<Map<String, EntityValue>> {
         &mut self.dynamic_entity
     }
 
-    fn dynamic_entity_immut(&self) -> &Option<HashMap<String, EntityValue>> {
+    fn dynamic_entity_immut(&self) -> &Option<Map<String, EntityValue>> {
         &self.dynamic_entity
     }
 }
@@ -134,7 +134,7 @@ impl fmt::Display for DataEntity {
 /// This allows `DataEntity` to be serialized with custom rules, especially for the
 /// dynamic properties in the `dynamic_entity` field.
 impl CustomSerialize for DataEntity {
-    fn dynamic_entity(&self) -> Option<&HashMap<String, EntityValue>> {
+    fn dynamic_entity(&self) -> Option<&Map<String, EntityValue>> {
         self.dynamic_entity.as_ref()
     }
 
@@ -169,7 +169,7 @@ impl Serialize for DataEntity {
 /// The method expects the serialized data to be in a map format (key-value pairs),
 /// which is typical for formats like JSON. It specifically looks for `@id` and `@type`
 /// keys to fill the corresponding fields of `DataEntity`. All other keys are treated
-/// as dynamic properties and are stored in a `HashMap`.
+/// as dynamic properties and are stored in a [`Map`].
 impl<'de> Deserialize<'de> for DataEntity {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
@@ -190,7 +190,7 @@ impl<'de> Deserialize<'de> for DataEntity {
             {
                 let mut id = None;
                 let mut type_ = None;
-                let mut dynamic_entity: HashMap<String, EntityValue> = HashMap::new();
+                let mut dynamic_entity: Map<String, EntityValue> = Map::new();
 
                 while let Some(key) = map.next_key::<String>()? {
                     match key.as_str() {
@@ -227,7 +227,7 @@ mod tests {
         let entity = DataEntity {
             id: "entity_id".to_string(),
             type_: DataType::Term("ExampleType".to_string()),
-            dynamic_entity: Some(HashMap::new()),
+            dynamic_entity: Some(Map::new()),
         };
         assert_eq!(entity.id, "entity_id");
         assert!(matches!(entity.type_, DataType::Term(ref t) if t == "ExampleType"));
